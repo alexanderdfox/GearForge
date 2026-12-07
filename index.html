@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GearForge — Parametric Involute Gear Studio</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="14" cy="14" r="9" />
+            <circle cx="14" cy="14" r="3.5" />
+            <path d="M14 2v3M14 23v3M2 14h3M23 14h3M5.5 5.5l2.1 2.1M20.4 20.4l2.1 2.1M5.5 22.5l2.1-2.1M20.4 7.6l2.1-2.1" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">GearForge <span class="badge">PRO</span></div>
+          <div class="brand-sub">Parametric Involute Gear Builder</div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <label class="preset-label" for="gearType">Type</label>
+        <select id="gearType" class="select-input">
+          <option value="external">External Spur</option>
+          <option value="internal">Internal Spur</option>
+          <option value="rack">Rack</option>
+          <option value="pair">Meshing Pair</option>
+          <option value="planetary">Planetary Set</option>
+        </select>
+
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="view-tab active" data-view="split">Split 2D + 3D</button>
+          <button type="button" class="view-tab" data-view="2d">2D Profile</button>
+          <button type="button" class="view-tab" data-view="3d">3D Preview</button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btnExportSvg" class="btn btn-secondary">SVG</button>
+        <button type="button" id="btnExportScad" class="btn btn-secondary">OpenSCAD</button>
+        <button type="button" id="btnExportJson" class="btn btn-secondary">JSON</button>
+        <button type="button" id="btnCopyScad" class="btn btn-primary">Copy SCAD</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: Quick Presets + Info -->
+      <aside class="panel panel-left">
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Quick Presets</h2>
+          </div>
+          <div class="preset-grid">
+            <button class="preset-btn" data-preset="m1-20">M1 · 20T</button>
+            <button class="preset-btn" data-preset="m1.5-30">M1.5 · 30T</button>
+            <button class="preset-btn" data-preset="m2-40">M2 · 40T</button>
+            <button class="preset-btn" data-preset="m2.5-50">M2.5 · 50T</button>
+            <button class="preset-btn" data-preset="m3-20">M3 · 20T</button>
+            <button class="preset-btn" data-preset="m4-16">M4 · 16T</button>
+            <button class="preset-btn" data-preset="internal-60">Internal 60T</button>
+            <button class="preset-btn" data-preset="rack">Rack 12T</button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-header"><h2>Geometry Summary</h2></div>
+          <div class="stats" id="statsPanel">
+            <div class="stat-row"><span>Pitch Diameter</span><span id="statPd">—</span></div>
+            <div class="stat-row"><span>Outside Diameter</span><span id="statOd">—</span></div>
+            <div class="stat-row"><span>Root Diameter</span><span id="statRd">—</span></div>
+            <div class="stat-row"><span>Base Diameter</span><span id="statBd">—</span></div>
+            <div class="stat-row"><span>Circular Pitch</span><span id="statCp">—</span></div>
+            <div class="stat-row"><span>Tooth Thickness</span><span id="statTt">—</span></div>
+            <div class="stat-row"><span>Center Distance*</span><span id="statCd">—</span></div>
+            <div class="stat-row"><span>Points</span><span id="statPts">—</span></div>
+          </div>
+          <p class="hint">* For meshing pair / planetary only</p>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-header"><h2>About Involute</h2></div>
+          <p class="hint">
+            Uses classic involute profile (pressure angle 20° default).
+            Good for 3D printing, laser cutting, and OpenSCAD.
+            Backlash and clearance are applied for real-world fit.
+          </p>
+        </section>
+      </aside>
+
+      <!-- Center Viewports -->
+      <section class="viewport-area" id="viewportArea" data-mode="split">
+        <div class="viewport-pane pane-2d">
+          <div class="pane-header">
+            <span class="pane-title">2D Tooth Profile</span>
+            <div class="pane-controls">
+              <button type="button" id="fit2dBtn" class="btn-chip">Fit</button>
+              <label class="checkbox-inline small">
+                <input type="checkbox" id="showPitch" checked /> Pitch Circles
+              </label>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas2d"></canvas>
+          </div>
+        </div>
+
+        <div class="viewport-pane pane-3d">
+          <div class="pane-header">
+            <span class="pane-title">3D Extruded Preview</span>
+            <div class="pane-controls">
+              <label class="checkbox-inline small">
+                <input type="checkbox" id="wireframe3d" /> Wire
+              </label>
+              <button type="button" id="reset3dBtn" class="btn-chip">Reset</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="canvas3d"></canvas>
+            <div class="viewport-overlay-hint">Drag to orbit · Scroll to zoom</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Parametric Controls -->
+      <aside class="panel panel-right">
+        <div class="inspector-scroll">
+          <section class="inspector-group">
+            <h3>Primary Gear</h3>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="module">Module (m)</label>
+                <span class="val-readout" id="val_module">2.00</span>
+              </div>
+              <input type="range" id="module" min="0.5" max="10" step="0.1" value="2" />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="teeth">Number of Teeth (Z)</label>
+                <span class="val-readout" id="val_teeth">24</span>
+              </div>
+              <input type="range" id="teeth" min="6" max="120" step="1" value="24" />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="pressure">Pressure Angle (°)</label>
+                <span class="val-readout" id="val_pressure">20°</span>
+              </div>
+              <input type="range" id="pressure" min="14.5" max="25" step="0.5" value="20" />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="faceWidth">Face Width</label>
+                <span class="val-readout" id="val_faceWidth">10 mm</span>
+              </div>
+              <input type="range" id="faceWidth" min="1" max="60" step="0.5" value="10" />
+            </div>
+          </section>
+
+          <section class="inspector-group">
+            <h3>Tooth Profile Tweaks</h3>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="clearance">Clearance Factor</label>
+                <span class="val-readout" id="val_clearance">0.25</span>
+              </div>
+              <input type="range" id="clearance" min="0.1" max="0.5" step="0.01" value="0.25" />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="backlash">Backlash (× module)</label>
+                <span class="val-readout" id="val_backlash">0.05</span>
+              </div>
+              <input type="range" id="backlash" min="0" max="0.2" step="0.005" value="0.05" />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="profileShift">Profile Shift (x)</label>
+                <span class="val-readout" id="val_profileShift">0.00</span>
+              </div>
+              <input type="range" id="profileShift" min="-0.6" max="0.8" step="0.05" value="0" />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="resolution">Profile Resolution</label>
+                <span class="val-readout" id="val_resolution">24</span>
+              </div>
+              <input type="range" id="resolution" min="8" max="48" step="1" value="24" />
+            </div>
+          </section>
+
+          <section class="inspector-group" id="groupBore">
+            <h3>Hub &amp; Bore</h3>
+            <div class="field">
+              <div class="field-top">
+                <label for="bore">Bore Diameter</label>
+                <span class="val-readout" id="val_bore">6 mm</span>
+              </div>
+              <input type="range" id="bore" min="0" max="40" step="0.5" value="6" />
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="hubDia">Hub Diameter</label>
+                <span class="val-readout" id="val_hubDia">18 mm</span>
+              </div>
+              <input type="range" id="hubDia" min="0" max="80" step="1" value="18" />
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="hubLength">Hub Length</label>
+                <span class="val-readout" id="val_hubLength">8 mm</span>
+              </div>
+              <input type="range" id="hubLength" min="0" max="40" step="0.5" value="8" />
+            </div>
+          </section>
+
+          <section class="inspector-group" id="groupSecond" style="display:none">
+            <h3>Second Gear / Planet</h3>
+            <div class="field">
+              <div class="field-top">
+                <label for="teeth2">Teeth (Z2)</label>
+                <span class="val-readout" id="val_teeth2">36</span>
+              </div>
+              <input type="range" id="teeth2" min="8" max="120" step="1" value="36" />
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="planets">Planets (count)</label>
+                <span class="val-readout" id="val_planets">3</span>
+              </div>
+              <input type="range" id="planets" min="2" max="8" step="1" value="3" />
+            </div>
+          </section>
+
+          <section class="inspector-group">
+            <h3>Display</h3>
+            <label class="checkbox-row">
+              <input type="checkbox" id="showConstruction" checked />
+              <span>Construction circles</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="showTeethOnly" />
+              <span>Teeth only (no hub)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="mirrorTeeth" />
+              <span>Mirror (for internal view)</span>
+            </label>
+          </section>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
